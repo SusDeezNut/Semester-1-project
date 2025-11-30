@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Question</title>
+  <link rel="stylesheet" href="pokemon.css">
+</head>
+<body>
+  <main class="detail-card">
+    <h1>Hỏi &amp; Đáp 💬</h1>
+    <p class="pokemon-description">Bạn có thể gửi câu hỏi, chia sẻ kiến thức hoặc ghi chú về bất kỳ Pokémon nào. Các mục gửi lên sẽ được lưu cục bộ trên trình duyệt của bạn (localStorage), chỉ hiển thị trên máy này — tiện cho việc thử nghiệm và ghi chú cá nhân.</p>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <input id="qaName" placeholder="Tên của bạn (tùy chọn)" style="flex:1;padding:8px;border-radius:8px;border:1px solid #ddd" />
+      <input id="qaTitle" placeholder="Tiêu đề câu hỏi / chủ đề" style="flex:2;padding:8px;border-radius:8px;border:1px solid #ddd" />
+    </div>
+    <textarea id="qaBody" placeholder="Viết câu hỏi hoặc thông tin của bạn ở đây..." rows="4" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd"></textarea>
+    <div style="margin-top:8px;display:flex;gap:8px"><button id="qaAdd">Thêm</button><button id="qaClear">Xóa hết</button></div>
+
+    <section id="qaList" style="margin-top:12px;"></section>
+  </main>
+
+  <script>
+    const key = 'pokegallery:qa';
+    function render(){
+      const list = JSON.parse(localStorage.getItem(key)||'[]');
+      const container = document.getElementById('qaList'); container.innerHTML='';
+      if(!list.length) container.innerHTML='<p>Chưa có mục nào — hãy thêm mục đầu tiên ở trên.</p>';
+      list.slice().reverse().forEach(item=>{
+        const card = document.createElement('div'); card.className='detail-card'; card.style.marginBottom='8px';
+        card.innerHTML = `<strong>${escapeHtml(item.title)}</strong> <small>— ${escapeHtml(item.name||'Ẩn danh')}</small><p style="margin-top:6px">${escapeHtml(item.body)}</p>`;
+        container.appendChild(card);
+      });
+    }
+    function escapeHtml(s){ return (s||'').toString().replace(/[&<>\"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+    document.getElementById('qaAdd').addEventListener('click', ()=>{
+      const name = document.getElementById('qaName').value.trim();
+      const title = document.getElementById('qaTitle').value.trim();
+      const body = document.getElementById('qaBody').value.trim();
+      if(!title || !body){ alert('Vui lòng cung cấp tiêu đề và nội dung.'); return; }
+      const list = JSON.parse(localStorage.getItem(key)||'[]');
+      list.push({name:name||'Ẩn danh', title, body, t:Date.now()});
+      localStorage.setItem(key, JSON.stringify(list));
+      document.getElementById('qaBody').value=''; document.getElementById('qaTitle').value='';
+      render();
+    });
+    document.getElementById('qaClear').addEventListener('click', ()=>{ if(confirm('Xóa tất cả mục Hỏi & Đáp trên máy này?')){ localStorage.removeItem(key); render(); } });
+    render();
+  </script>
+</body>
+</html>

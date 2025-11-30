@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare Pokémon</title>
+  <link rel="stylesheet" href="pokemon.css">
+  <style>
+    .compare-wrap{max-width:860px;margin:10px auto;display:flex;flex-direction:column;gap:12px}
+    .compare-controls{display:flex;gap:8px;align-items:center}
+    .compare-panel{display:flex;gap:12px;justify-content:space-between}
+    .compare-card{flex:1;padding:12px;border-radius:10px;background:#fff;border:1px solid rgba(0,0,0,0.04)}
+    select,button{padding:8px 12px;border-radius:8px}
+  </style>
+</head>
+<body>
+  <main class="detail-card compare-wrap">
+    <h1>Compare ⚖️</h1>
+    <p class="pokemon-description">Choose two Pokémon from the site to compare basic attributes. This tool fetches available entries from the main index and loads their detail pages for a side-by-side view.</p>
+
+    <div class="compare-controls">
+      <label>Left: <select id="leftSelect"></select></label>
+      <label>Right: <select id="rightSelect"></select></label>
+      <button id="compareBtn">Compare</button>
+    </div>
+
+    <div class="compare-panel" id="result"></div>
+  </main>
+
+  <script>
+    async function loadList(){
+      try{
+        const res = await fetch('index.html');
+        const text = await res.text();
+        const doc = new DOMParser().parseFromString(text,'text/html');
+        const cards = doc.querySelectorAll('.pokemon-card');
+        const items = [];
+        cards.forEach(c=>{
+          const nameEl = c.querySelector('.pokemon-name');
+          const link = c.querySelector('.view-details-btn');
+          if(nameEl && link){ items.push({name:nameEl.textContent.trim(), href: link.getAttribute('href')}); }
+        });
+        const left = document.getElementById('leftSelect');
+        const right = document.getElementById('rightSelect');
+        items.forEach(it=>{
+          const o1 = document.createElement('option'); o1.value=it.href; o1.textContent=it.name; left.appendChild(o1);
+          const o2 = document.createElement('option'); o2.value=it.href; o2.textContent=it.name; right.appendChild(o2);
+        });
+      }catch(err){ console.error(err); document.getElementById('result').innerHTML='<p>Unable to load list.</p>' }
+    }
+
+    async function loadDetail(href){
+      try{ const r = await fetch(href); const t = await r.text(); const d = new DOMParser().parseFromString(t,'text/html'); return d.querySelector('.detail-card') || d.querySelector('main') || d.body; }catch(e){return null}
+    }
+
+    document.getElementById('compareBtn').addEventListener('click', async function(){
+      const leftHref = document.getElementById('leftSelect').value;
+      const rightHref = document.getElementById('rightSelect').value;
+      if(!leftHref || !rightHref){ alert('Pick both Pokémon'); return; }
+      const [L,R] = await Promise.all([loadDetail(leftHref), loadDetail(rightHref)]);
+      const res = document.getElementById('result'); res.innerHTML='';
+      const leftPanel = document.createElement('div'); leftPanel.className='compare-card'; leftPanel.innerHTML = L ? L.innerHTML : '<p>Unable to load left.</p>';
+      const rightPanel = document.createElement('div'); rightPanel.className='compare-card'; rightPanel.innerHTML = R ? R.innerHTML : '<p>Unable to load right.</p>';
+      res.appendChild(leftPanel); res.appendChild(rightPanel);
+      // attach modal-close behavior for any inside 'Back' anchors
+      leftPanel.querySelectorAll('a,button').forEach(n=>n.removeAttribute('href'));
+    });
+
+    loadList();
+  </script>
+</body>
+</html>
